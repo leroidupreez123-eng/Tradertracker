@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>TraderTrack</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: Arial;
+background:#eef2f7;
+margin:0;
+padding:20px;
+text-align:center;
+}
+
+.container{
+max-width:420px;
+margin:auto;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 10px rgba(0,0,0,0.08);
+margin-bottom:20px;
+}
+
+input{
+width:90%;
+padding:12px;
+margin:6px;
+border-radius:8px;
+border:1px solid #ddd;
+}
+
+button{
+width:95%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:8px;
+background:#2d6cdf;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+.delete{
+background:#e74c3c;
+margin-top:5px;
+}
+
+.export{
+background:#27ae60;
+}
+
+.day{
+background:white;
+padding:12px;
+border-radius:10px;
+margin-bottom:10px;
+box-shadow:0 3px 8px rgba(0,0,0,0.08);
+}
+
+canvas{
+max-width:100%;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📊 TraderTrack</h1>
+<p>Market Trader Profit Tracker</p>
+
+<div class="card">
+
+<h3>Total Profit: R<span id="totalProfit">0</span></h3>
+<h3>Trading Days: <span id="totalDays">0</span></h3>
+<h3>Best Market: <span id="bestMarket">None</span></h3>
+
+</div>
+
+<div class="card">
+
+<input id="market" placeholder="Market Name">
+
+<input id="sales" type="number" placeholder="Sales (R)">
+
+<input id="stock" type="number" placeholder="Stock Cost (R)">
+
+<input id="fee" type="number" placeholder="Market Fee (R)">
+
+<input id="travel" type="number" placeholder="Travel Cost (R)">
+
+<button onclick="saveDay()">Save Trading Day</button>
+
+</div>
+
+<div class="card">
+
+<button class="export" onclick="exportCSV()">Export For Tax (CSV)</button>
+
+</div>
+
+<div class="card">
+
+<h3>Profit Chart</h3>
+
+<canvas id="profitChart"></canvas>
+
+</div>
+
+<h3>Trading History</h3>
+
+<div id="history"></div>
+
+</div>
+
+<script>
+
+let days = JSON.parse(localStorage.getItem("traderDays")) || []
+
+let chart
+
+displayDays()
+updateDashboard()
+drawChart()
+
+function saveDay(){
+
+let market=document.getElementById("market").value
+let sales=Number(document.getElementById("sales").value)
+let stock=Number(document.getElementById("stock").value)
+let fee=Number(document.getElementById("fee").value)
+let travel=Number(document.getElementById("travel").value)
+
+let costs=stock+fee+travel
+let profit=sales-costs
+
+let day={market,sales,stock,fee,travel,profit}
+
+days.push(day)
+
+localStorage.setItem("traderDays",JSON.stringify(days))
+
+displayDays()
+updateDashboard()
+drawChart()
+
+}
+
+function deleteDay(index){
+
+days.splice(index,1)
+
+localStorage.setItem("traderDays",JSON.stringify(days))
+
+displayDays()
+updateDashboard()
+drawChart()
+
+}
+
+function displayDays(){
+
+let history=document.getElementById("history")
+
+history.innerHTML=""
+
+days.forEach((d,index)=>{
+
+let div=document.createElement("div")
+
+div.className="day"
+
+div.innerHTML=
+"<b>"+d.market+"</b><br>"+
+"Profit: R"+d.profit+
+"<br><button class='delete' onclick='deleteDay("+index+")'>Delete</button>"
+
+history.appendChild(div)
+
+})
+
+}
+
+function updateDashboard(){
+
+let totalProfit=0
+let bestMarket=""
+let bestProfit=0
+
+days.forEach(d=>{
+
+totalProfit+=d.profit
+
+if(d.profit>bestProfit){
+bestProfit=d.profit
+bestMarket=d.market
+}
+
+})
+
+document.getElementById("totalProfit").innerText=totalProfit
+document.getElementById("totalDays").innerText=days.length
+document.getElementById("bestMarket").innerText=bestMarket || "None"
+
+}
+
+function drawChart(){
+
+let labels=days.map(d=>d.market)
+let profits=days.map(d=>d.profit)
+
+if(chart){
+chart.destroy()
+}
+
+chart=new Chart(document.getElementById("profitChart"),{
+
+type:"bar",
+
+data:{
+labels:labels,
+datasets:[{
+label:"Profit (R)",
+data:profits
+}]
+}
+
+})
+
+}
+
+function exportCSV(){
+
+let csv="Market,Sales,Stock,Fee,Travel,Profit\n"
+
+days.forEach(d=>{
+csv+=`${d.market},${d.sales},${d.stock},${d.fee},${d.travel},${d.profit}\n`
+})
+
+let blob=new Blob([csv],{type:"text/csv"})
+let url=URL.createObjectURL(blob)
+
+let a=document.createElement("a")
+a.href=url
+a.download="tradertrack-tax-report.csv"
+a.click()
+
+}
+
+</script>
+
+</body>
+
+</html>
